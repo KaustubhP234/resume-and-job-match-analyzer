@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7-jammy
+    container_name: omi_mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - omi_net
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: omi_server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/omintelligence
+      - JWT_SECRET=${JWT_SECRET:-changethis_in_production}
+      - ADZUNA_APP_ID=${ADZUNA_APP_ID:-b841a9e9}
+      - ADZUNA_APP_KEY=${ADZUNA_APP_KEY:-a2cb932c2d2c2f9c142f75ee5a9bb7b0}
+      - EMAIL_USER=${EMAIL_USER:-}
+      - EMAIL_PASS=${EMAIL_PASS:-}
+    depends_on:
+      - mongo
+    networks:
+      - omi_net
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: omi_client
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    networks:
+      - omi_net
+
+volumes:
+  mongo_data:
+
+networks:
+  omi_net:
+    driver: bridge
